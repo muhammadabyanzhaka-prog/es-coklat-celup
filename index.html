@@ -58,8 +58,11 @@ kbd{font:700 14px "Baloo 2",sans-serif;background:#ffffff1f;border-radius:6px;pa
 .playing h1,.playing .help{display:none}
 .playing main{padding:6px 8px}.playing .bar{margin-bottom:6px;gap:6px;min-height:0}.playing .chip{font-size:14px;padding:0 8px;border-width:2px;gap:0 6px}.playing .chip b{font-size:15px}.playing .wins i{width:9px;height:9px}
 .playing .stage{width:min(100%,calc((100svh - 56px)*16/9))}
-@media(orientation:portrait){.stage{aspect-ratio:9/16;width:min(100%,calc((100svh - 80px)*9/16))}.playing .stage{width:min(100%,calc((100svh - 56px)*9/16))}
- .joy{width:40%;bottom:3%}.touch.one .f1{width:28%;right:5%;bottom:6%}.j2{top:3%;bottom:auto}.f2{width:22%;top:26%;bottom:auto}.f1{width:22%;top:auto;bottom:26%}}
+@media(orientation:portrait){body:not(.land) .stage{aspect-ratio:9/16;width:min(100%,calc((100svh - 80px)*9/16))}
+ body:not(.land) .joy{width:40%;bottom:3%}body:not(.land) .touch.one .f1{width:28%;right:5%;bottom:6%}body:not(.land) .j2{top:3%;bottom:auto}body:not(.land) .f2{width:22%;top:26%;bottom:auto}body:not(.land) .f1{width:22%;top:auto;bottom:26%}}
+body.land{overflow:hidden}
+body.land main{position:fixed;top:0;left:0;width:100vh;height:100vw;max-width:none;transform:rotate(90deg) translateY(-100%);transform-origin:top left;overflow:hidden;padding:4px 8px}
+body.land .stage{width:min(100%,calc((100vw - 50px)*16/9))}
 @media(orientation:landscape) and (max-height:560px){h1,.help{display:none}main{padding:4px 8px}.bar{margin-bottom:4px;min-height:0}.chip{padding:0 8px;font-size:14px}.stage{width:min(100%,calc((100svh - 50px)*16/9))}.ov{gap:5px;padding:8px}.ov h2{font-size:20px}button,input{min-height:38px}}
 </style>
 </head>
@@ -336,7 +339,7 @@ function draw(t){
 let uiKey='',barKey='';
 function syncUI(){
   const lob=phase==='lobby',over=phase==='over';
-  document.body.classList.toggle('playing',!!mode);
+  document.body.classList.toggle('playing',!!mode);document.body.classList.toggle('land',!!mode&&innerHeight>innerWidth);
   const k=[phase,paused,msg&&msg.join('|'),role,mode,JSON.stringify(sl),mySlot].join('#');
   if(k!==uiKey){uiKey=k;
     $('menu').hidden=phase!=='menu';$('lobby').hidden=!lob;
@@ -358,7 +361,7 @@ function syncUI(){
     const w=document.createElement('span');w.className='wins';w.innerHTML=Array.from({length:WIN},(_,k)=>`<i class="${k<wins[p.s]?'on':''}"></i>`).join('');d.append(b,h,w);return d}))}
 }
 
-function resize(){const r=cv.getBoundingClientRect(),d=window.devicePixelRatio||1;cv.width=Math.round(r.width*d);cv.height=Math.round(r.height*d);RR=r.height>r.width?Math.PI/2:0;SX=cv.width/(RR?H:W);SY=cv.height/(RR?W:H)}
+function resize(){const r={width:cv.clientWidth,height:cv.clientHeight},d=window.devicePixelRatio||1;cv.width=Math.round(r.width*d);cv.height=Math.round(r.height*d);RR=r.height>r.width?Math.PI/2:0;SX=cv.width/(RR?H:W);SY=cv.height/(RR?W:H)}
 const ro=new ResizeObserver(resize);ro.observe(cv);
 
 function loop(ts){
@@ -371,7 +374,7 @@ function loop(ts){
 requestAnimationFrame(loop);
 
 // ---------- controls ----------
-function fs(){try{const d=document.documentElement;if(!document.fullscreenElement&&d.requestFullscreen)d.requestFullscreen().catch(()=>{})}catch(e){}}
+function fs(){try{const d=document.documentElement;if(!document.fullscreenElement&&d.requestFullscreen)d.requestFullscreen().then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape')).catch(()=>{})}catch(e){}}
 function startOffline(m){fs();initAudio();mode=m;role=null;mySlot=0;names=m==='cpu'?['Kamu','Komputer','','']:['','','',''];wins=[0,0,0,0];paused=false;resetRound();countdown()}
 const block=['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter'];
 const FK=['KeyF','Space','Enter','KeyL','NumpadEnter'];
@@ -394,7 +397,7 @@ try{$('name').value=localStorage.getItem('boom-name')||''}catch(e){}
 if(matchMedia('(pointer:coarse)').matches||'ontouchstart' in window)$('touch').classList.add('on');
 for(const j of document.querySelectorAll('.joy')){
   const i=+j.dataset.p,knob=j.firstElementChild;let id=null;
-  const move=e=>{const r=j.getBoundingClientRect(),dx=(e.clientX-r.left-r.width/2)/(r.width/2),dy=(e.clientY-r.top-r.height/2)/(r.height/2),m=Math.hypot(dx,dy),k=m>1?1/m:1,on=m>.15;touchIn[i].x=on?dx*k:0;touchIn[i].y=on?dy*k:0;knob.style.transform=`translate(${dx*k*75}%,${dy*k*75}%)`};
+  const move=e=>{const r=j.getBoundingClientRect();let dx=(e.clientX-r.left-r.width/2)/(r.width/2),dy=(e.clientY-r.top-r.height/2)/(r.height/2);if(document.body.classList.contains('land')){const t=dx;dx=dy;dy=-t}const m=Math.hypot(dx,dy),k=m>1?1/m:1,on=m>.15;touchIn[i].x=on?dx*k:0;touchIn[i].y=on?dy*k:0;knob.style.transform=`translate(${dx*k*75}%,${dy*k*75}%)`};
   j.addEventListener('pointerdown',e=>{id=e.pointerId;j.setPointerCapture(id);initAudio();move(e)});
   j.addEventListener('pointermove',e=>{if(e.pointerId===id)move(e)});
   const end=e=>{if(e.pointerId!==id)return;id=null;touchIn[i].x=touchIn[i].y=0;knob.style.transform=''};
