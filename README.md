@@ -1,9 +1,8 @@
-# es-coklat-celup
-## Duel Es Coklat Celup
+# Boom Sayang
 
-Game duel 2 pemain di satu layar. Buka `index.html` di browser.
+Game duel arena 2–4 pemain: es krim lucu saling lempar bom coklat. Buka `index.html` di browser.
 
-- Pemain 1: W A S D untuk gerak, F / Spasi untuk lempar
-- Pemain 2: tombol panah untuk gerak, Enter / L untuk lempar
-- Di HP/tablet ada joystick dan tombol lempar di layar
-- Bisa juga lawan komputer
+- **Online**: satu orang tekan *Buat room online* dan bagikan kode 4 huruf; teman isi kode lalu *Gabung* dari HP masing-masing. (Mode online memakai fitur room dari halaman artifact Claude.)
+- **Berdua di 1 layar**: Pemain 1 pakai W A S D + F/Spasi, Pemain 2 pakai panah + Enter/L.
+- **Lawan komputer**.
+- Di HP ada joystick dan tombol BOOM di layar.
