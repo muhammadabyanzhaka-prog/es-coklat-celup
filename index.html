@@ -43,6 +43,7 @@ li{background:var(--bg2);border-radius:999px;padding:4px 14px;border:3px solid v
 .help div{background:var(--bg2);border-radius:14px;padding:12px 16px}
 .help h3{margin:0 0 4px;font-size:18px}
 .help p{margin:0;color:var(--soft)}
+claude-share{--claude-color:var(--ink);--claude-background:transparent;--claude-radius:999px;--claude-height:44px;--claude-font-family:"Baloo 2",sans-serif}
 kbd{font:700 14px "Baloo 2",sans-serif;background:#ffffff1f;border-radius:6px;padding:1px 7px;color:var(--ink)}
 .touch{position:absolute;inset:0;pointer-events:none;display:none}
 .touch.on{display:block}
@@ -82,6 +83,7 @@ kbd{font:700 14px "Baloo 2",sans-serif;background:#ffffff1f;border-radius:6px;pa
     <p class="note" id="note"></p>
     <div class="sep">atau main tanpa internet</div>
     <div class="row"><button id="b2p" class="ghost">Berdua di 1 layar</button><button id="bcpu" class="ghost">Lawan komputer</button></div>
+    <div class="row"><button id="bfs" class="ghost">Layar penuh</button><claude-share></claude-share></div>
   </div>
   <div class="ov" id="lobby" hidden>
     <p>Kode room</p>
@@ -211,7 +213,7 @@ function note(t){$('note').textContent=t}
 function myName(){const n=$('name').value.trim().slice(0,12);if(!n){note('Isi nama kamu dulu ya.');$('name').focus();return null}try{localStorage.setItem('boom-name',n)}catch(e){}return n}
 const OFFLINE='Mode online cuma jalan kalau halaman ini dibuka di Claude dan temanmu sudah diundang lewat tombol Share.';
 async function createRoom(){
-  const nm=myName();if(!nm)return;initAudio();note('Menyambungkan...');
+  fs();  const nm=myName();if(!nm)return;initAudio();note('Menyambungkan...');
   const room=await getRoom();if(!room)return note(OFFLINE);
   for(let t=0;t<3&&!nr;t++){
     code=Array.from({length:4},()=>'ABCDEFGHJKMNPQRSTUVWXYZ'[Math.random()*23|0]).join('');
@@ -224,7 +226,7 @@ async function createRoom(){
   note('');mode='online';role='host';mySlot=0;sl=[['host',0,nm]];wins=[0,0,0,0];phase='lobby';msg=null;players=[];
 }
 async function joinRoom(){
-  const nm=myName();if(!nm)return;const c=$('code').value.trim().toUpperCase();
+  fs();  const nm=myName();if(!nm)return;const c=$('code').value.trim().toUpperCase();
   if(!/^[A-Z]{4}$/.test(c))return note('Kodenya 4 huruf, contoh: KUCB');
   initAudio();note('Menyambungkan...');
   const room=await getRoom();if(!room)return note(OFFLINE);
@@ -369,7 +371,8 @@ function loop(ts){
 requestAnimationFrame(loop);
 
 // ---------- controls ----------
-function startOffline(m){initAudio();mode=m;role=null;mySlot=0;names=m==='cpu'?['Kamu','Komputer','','']:['','','',''];wins=[0,0,0,0];paused=false;resetRound();countdown()}
+function fs(){try{const d=document.documentElement;if(!document.fullscreenElement&&d.requestFullscreen)d.requestFullscreen().catch(()=>{})}catch(e){}}
+function startOffline(m){fs();initAudio();mode=m;role=null;mySlot=0;names=m==='cpu'?['Kamu','Komputer','','']:['','','',''];wins=[0,0,0,0];paused=false;resetRound();countdown()}
 const block=['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter'];
 const FK=['KeyF','Space','Enter','KeyL','NumpadEnter'];
 addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'){if(e.code==='Enter'){if(e.target.id==='code')joinRoom();else createRoom()}return}
@@ -378,6 +381,7 @@ addEventListener('keydown',e=>{if(e.target.tagName==='INPUT'){if(e.code==='Enter
 addEventListener('keyup',e=>keys.delete(e.code));
 addEventListener('blur',()=>keys.clear());
 
+$('bfs').onclick=()=>{try{if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});else fs()}catch(e){}};
 $('bcreate').onclick=createRoom;$('bjoin').onclick=joinRoom;
 $('b2p').onclick=()=>startOffline('local');$('bcpu').onclick=()=>startOffline('cpu');
 $('bstart').onclick=()=>{if(role==='host')startOnline()};
