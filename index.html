@@ -50,16 +50,16 @@ kbd{font:700 14px "Baloo 2",sans-serif;background:#ffffff1f;border-radius:6px;pa
 .joy,.fire{position:absolute;pointer-events:auto;border-radius:50%;touch-action:none}
 .joy{width:24%;aspect-ratio:1;bottom:5%;background:#ffffff14;border:3px solid #ffffff30}
 .joy span{position:absolute;left:50%;top:50%;width:40%;aspect-ratio:1;margin:-20% 0 0 -20%;border-radius:50%;background:var(--c);opacity:.85}
-.fire{width:14%;aspect-ratio:1;background:var(--c);opacity:.75;display:flex;align-items:center;justify-content:center;font-weight:800;color:#2a140c;font-size:clamp(12px,2.2vw,20px)}
-.j1{left:3%;--c:var(--p1)}.f1{left:6%;top:6%;--c:var(--p1)}
-.j2{right:3%;--c:var(--p2)}.f2{right:6%;top:6%;--c:var(--p2)}
+.fire{bottom:5%;background:#ff6fa31f;border-color:var(--c)}.fire span{opacity:1;box-shadow:0 0 0 4px #fff6}.fire em{position:absolute;left:0;right:0;bottom:4%;text-align:center;font:800 clamp(10px,1.8vw,15px) "Baloo 2",sans-serif;font-style:normal;color:var(--c);pointer-events:none}
+.j1{left:3%;--c:var(--p1)}.f1{left:3%;top:6%;bottom:auto;--c:var(--p1)}
+.j2{right:3%;--c:var(--p2)}.f2{right:3%;top:6%;bottom:auto;--c:var(--p2)}
 .touch.one .j2,.touch.one .f2{display:none}
-.touch.one .f1{left:auto;top:auto;right:5%;bottom:10%;width:18%}
+.touch.one .f1{left:auto;top:auto;right:3%;bottom:5%}
 .playing h1,.playing .help{display:none}
 .playing main{padding:6px 8px}.playing .bar{margin-bottom:6px;gap:6px;min-height:0}.playing .chip{font-size:14px;padding:0 8px;border-width:2px;gap:0 6px}.playing .chip b{font-size:15px}.playing .wins i{width:9px;height:9px}
 .playing .stage{width:min(100%,calc((100svh - 56px)*16/9))}
 @media(orientation:portrait){body:not(.land) .stage{aspect-ratio:9/16;width:min(100%,calc((100svh - 80px)*9/16))}
- body:not(.land) .joy{width:40%;bottom:3%}body:not(.land) .touch.one .f1{width:28%;right:5%;bottom:6%}body:not(.land) .j2{top:3%;bottom:auto}body:not(.land) .f2{width:22%;top:26%;bottom:auto}body:not(.land) .f1{width:22%;top:auto;bottom:26%}}
+ body:not(.land) .joy{width:40%;top:auto;bottom:3%}body:not(.land) .f1{left:auto;right:3%}body:not(.land) .j2{top:3%;bottom:auto;right:3%}body:not(.land) .f2{top:3%;bottom:auto;right:auto;left:3%}}
 body.land{overflow:hidden}
 body.land main{position:fixed;top:0;left:0;width:100vh;height:100vw;max-width:none;transform:rotate(90deg) translateY(-100%);transform-origin:top left;overflow:hidden;padding:4px 8px}
 body.land .stage{width:min(100%,calc((100vw - 50px)*16/9))}
@@ -74,9 +74,9 @@ body.land .stage{width:min(100%,calc((100vw - 50px)*16/9))}
   <canvas id="cv"></canvas>
   <div class="touch" id="touch">
     <div class="joy j1" data-p="0"><span></span></div>
-    <div class="fire f1" data-p="0">BOOM</div>
+    <div class="joy fire f1" data-p="0" data-k="aim"><span></span><em>BOOM</em></div>
     <div class="joy j2" data-p="1"><span></span></div>
-    <div class="fire f2" data-p="1">BOOM</div>
+    <div class="joy fire f2" data-p="1" data-k="aim"><span></span><em>BOOM</em></div>
   </div>
   <div class="ov" id="menu">
     <h2>Siap lempar bom coklat?</h2>
@@ -127,7 +127,7 @@ let RR=0,SX=1,SY=1,itemT=5,shake=0,last=0,shotId=0,mySlot=0;
 // online
 let roomP=null,nr=null,code='',sl=[],seq=0,pubT=0,hostSeen=0,joinT=0,lastG=null,peerMap=new Map(),sentIn='',sentT=0,fCount=0,myPeer=null;
 const keys=new Set();
-const touchIn=[{x:0,y:0,fire:false},{x:0,y:0,fire:false}];
+const touchIn=[{x:0,y:0,ax:0,ay:0,fire:false},{x:0,y:0,ax:0,ay:0,fire:false}];
 
 // ---------- sound ----------
 let ac=null;
@@ -144,7 +144,9 @@ function countdown(){phase='count';timer=1.6;msg=['Siap... Boom!','']}
 const K1={l:'KeyA',r:'KeyD',u:'KeyW',d:'KeyS',f:['KeyF','Space']},K2={l:'ArrowLeft',r:'ArrowRight',u:'ArrowUp',d:'ArrowDown',f:['Enter','KeyL','NumpadEnter']};
 const rk=k=>({x:keys.has(k.r)-keys.has(k.l),y:keys.has(k.d)-keys.has(k.u),f:k.f.some(c=>keys.has(c))});
 function localIn(i){let a;if(mode==='local')a=rk(i?K2:K1);else{const p=rk(K1),q=rk(K2);a={x:Math.sign(p.x+q.x),y:Math.sign(p.y+q.y),f:p.f||q.f}}
-  const t=touchIn[i];if(t.x||t.y){a.x=t.x;a.y=t.y}a.f=a.f||t.fire;if(RR){const x=a.x;a.x=a.y;a.y=-x}return a}
+  const t=touchIn[i];if(t.x||t.y){a.x=t.x;a.y=t.y}a.f=a.f||t.fire;let ax=t.ax,ay=t.ay;
+  if(RR){const x=a.x;a.x=a.y;a.y=-x;const u=ax;ax=ay;ay=-u}
+  if(ax||ay){a.aim=Math.atan2(ay,ax);a.f=true}return a}
 function inputFor(p,dt){
   if(mode==='local')return localIn(p.s);
   if(p.s===0)return localIn(0);
@@ -154,7 +156,7 @@ function inputFor(p,dt){
   p.miss=0;const i=Array.isArray(peer.presence.in)?peer.presence.in:[0,0,0,0];
   const x=Math.max(-1,Math.min(1,num(i[0]))),y=Math.max(-1,Math.min(1,num(i[1]))),fc=num(i[2]);
   if(fc!==p.lf){p.pend=true;p.lf=fc}
-  return{x,y,f:!!i[3]||p.pend}
+  const r={x,y,f:!!i[3]||p.pend};if(Number.isFinite(i[4]))r.aim=i[4]/100;return r
 }
 function aiInput(p,dt){
   const foes=players.filter(o=>o!==p&&o.hp>0);if(!foes.length)return{x:0,y:0,f:false};
@@ -284,7 +286,7 @@ function onlineTick(dt,now){
     if(host){hostSeen=now;if(host.presence.g!==lastG){lastG=host.presence.g;applyState(lastG)}}
     else if(hostSeen&&now-hostSeen>4000)return leaveOnline('Host keluar dari room.');
     for(const p of players){p.rx+=(p.x-p.rx)*.5;p.ry+=(p.y-p.ry)*.5;p.bob+=dt*(Math.hypot(p.x-p.rx,p.y-p.ry)>1?14:4);p.flash-=dt}
-    const a=localIn(0),i=[+a.x.toFixed(2),+a.y.toFixed(2),fCount,a.f?1:0],s=JSON.stringify(i);
+    const a=localIn(0),i=[+a.x.toFixed(2),+a.y.toFixed(2),fCount,a.f?1:0,a.aim===undefined?null:Math.round(a.aim*100)],s=JSON.stringify(i);
     if(s!==sentIn||now-sentT>500){sentIn=s;sentT=now;nr.presence({in:i}).catch(()=>{})}
   }
 }
@@ -396,17 +398,12 @@ try{$('name').value=localStorage.getItem('boom-name')||''}catch(e){}
 
 if(matchMedia('(pointer:coarse)').matches||'ontouchstart' in window)$('touch').classList.add('on');
 for(const j of document.querySelectorAll('.joy')){
-  const i=+j.dataset.p,knob=j.firstElementChild;let id=null;
-  const move=e=>{const r=j.getBoundingClientRect();let dx=(e.clientX-r.left-r.width/2)/(r.width/2),dy=(e.clientY-r.top-r.height/2)/(r.height/2);if(document.body.classList.contains('land')){const t=dx;dx=dy;dy=-t}const m=Math.hypot(dx,dy),k=m>1?1/m:1,on=m>.15;touchIn[i].x=on?dx*k:0;touchIn[i].y=on?dy*k:0;knob.style.transform=`translate(${dx*k*75}%,${dy*k*75}%)`};
-  j.addEventListener('pointerdown',e=>{id=e.pointerId;j.setPointerCapture(id);initAudio();move(e)});
+  const i=+j.dataset.p,knob=j.firstElementChild,aim=j.dataset.k==='aim';let id=null;
+  const move=e=>{const r=j.getBoundingClientRect();let dx=(e.clientX-r.left-r.width/2)/(r.width/2),dy=(e.clientY-r.top-r.height/2)/(r.height/2);if(document.body.classList.contains('land')){const t=dx;dx=dy;dy=-t}const m=Math.hypot(dx,dy),k=m>1?1/m:1,on=m>.15;if(aim){touchIn[i].ax=m>.3?dx*k:0;touchIn[i].ay=m>.3?dy*k:0}else{touchIn[i].x=on?dx*k:0;touchIn[i].y=on?dy*k:0}knob.style.transform=`translate(${dx*k*75}%,${dy*k*75}%)`};
+  j.addEventListener('pointerdown',e=>{id=e.pointerId;j.setPointerCapture(id);initAudio();if(aim){touchIn[i].fire=true;fCount++}move(e)});
   j.addEventListener('pointermove',e=>{if(e.pointerId===id)move(e)});
-  const end=e=>{if(e.pointerId!==id)return;id=null;touchIn[i].x=touchIn[i].y=0;knob.style.transform=''};
+  const end=e=>{if(e.pointerId!==id)return;id=null;if(aim){touchIn[i].ax=touchIn[i].ay=0;touchIn[i].fire=false}else touchIn[i].x=touchIn[i].y=0;knob.style.transform=''};
   j.addEventListener('pointerup',end);j.addEventListener('pointercancel',end);
-}
-for(const f of document.querySelectorAll('.fire')){
-  const i=+f.dataset.p;
-  f.addEventListener('pointerdown',e=>{f.setPointerCapture(e.pointerId);touchIn[i].fire=true;fCount++});
-  const end=()=>touchIn[i].fire=false;f.addEventListener('pointerup',end);f.addEventListener('pointercancel',end);
 }
 getRoom();
 }
